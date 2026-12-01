@@ -1,3 +1,5 @@
+import type { ExpectedNote } from "@/features/practice/types/practiceAudioTypes";
+
 // OPEN: lần luyện này tính vào bài tập. ENDED: quá hạn, lớp đã kết thúc hoặc bài tập đã đóng. EXHAUSTED: hết lượt nộp
 export type PracticeAssignmentState = "OPEN" | "ENDED" | "EXHAUSTED";
 
@@ -56,4 +58,11 @@ export interface PracticeInstrumentTunes {
 export interface PracticeContextQuery {
   sheetMusicId: string;
   assignmentId?: string;
+}
+
+// Nốt của bản thu mẫu (giây trên dòng thời gian bản mẫu) cho phần kiểm tra nốt khi thu;
+// referenceBpm là tốc độ bản mẫu để quy đổi khi luyện nhanh/chậm hơn
+export interface PracticeExpectedNotes {
+  referenceBpm: number;
+  notes: ExpectedNote[];
 }

@@ -5,7 +5,9 @@ import { CollapsibleCard } from "@/features/practice/components/CollapsibleCard"
 import { NoticeBanner } from "@/features/practice/components/NoticeBanner";
 import { MSG, TUNER_TOLERANCE_CENTS } from "@/features/practice/constants/practiceConstants";
 import { signed } from "@/features/practice/utils/practiceFormat";
+import type { NoteCheckReading } from "@/features/practice/hooks/useNoteCheck";
 import type { NoteInfo } from "@/features/practice/types/practiceTypes";
+import type { NoteCheckStatus } from "@/features/practice/utils/noteCheck";
 import { cn } from "@/shared/utils/cn";
 
 interface TunerCardProps {
@@ -15,8 +17,9 @@ interface TunerCardProps {
   cents: number;
   detectedNote: NoteInfo | null;
   detectedHz: number | null;
-  // Tạm ẩn khối "Cần chơi" (nốt kỳ vọng) nên chưa dùng; giữ prop để bật lại không phải sửa trang
-  expectedNote?: NoteInfo;
+  // Kiểm tra nốt khi đang thu: nốt bản mẫu cần chơi và đã đúng chưa. noteCheckHint thay chỗ khi không kiểm tra được
+  noteCheck?: NoteCheckReading | null;
+  noteCheckHint?: string;
   canOpenDetail: boolean;
   onOpenTuner: () => void;
   micDenied: boolean;
@@ -35,6 +38,8 @@ export function TunerCard({
   onOpenTuner,
   micDenied,
   compact,
+  noteCheck,
+  noteCheckHint,
 }: TunerCardProps) {
   const color = centsColor(cents, live);
   const centsWord = !live
@@ -76,7 +81,7 @@ export function TunerCard({
           canOpenDetail ? "cursor-pointer" : "cursor-default"
         )}
       >
-        {/* Nốt đang đo nằm giữa thẻ (khối "Cần chơi" bên phải đang tạm ẩn). Từ md thẻ cao bằng thẻ Nhịp,
+        {/* Nốt đang đo nằm giữa thẻ. Từ md thẻ cao bằng thẻ Nhịp,
             nên nốt to cỡ số BPM của thẻ Nhịp và chiếm giữa phần trống */}
         <span className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-center md:gap-2">
           <span className="text-[11px] font-semibold text-bvc-faint">Đang đo</span>
@@ -115,14 +120,6 @@ export function TunerCard({
           </span>
         </span>
 
-        {/* TODO: bật lại khi có nốt kỳ vọng thật theo bản nhạc (hiện là dữ liệu mô phỏng)
-        <span className="flex min-w-[104px] shrink-0 flex-col items-center gap-px rounded-bvc-lg bg-bvc-ink px-3.5 pt-[9px] pb-2.5 md:min-w-47.5 md:px-6 md:pt-4 text-white">
-          <span className="text-[10.5px] font-semibold text-bvc-bar">Cần chơi</span>
-          <span className="text-[32px] leading-[1.1] font-semibold md:text-[60px]">{expectedNote.vn}</span>
-          <span className="text-[12.5px] text-bvc-bar">{expectedNote.en}</span>
-        </span>
-        */}
-
         {canOpenDetail && (
           <ChevronRight
             size={16}
@@ -132,9 +129,53 @@ export function TunerCard({
         )}
       </button>
 
+      {noteCheck ? (
+        <NoteCheckStrip reading={noteCheck} compact={compact} />
+      ) : (
+        noteCheckHint && <p className="text-[11.5px] text-bvc-muted">{noteCheckHint}</p>
+      )}
+
       <CentsMeter cents={cents} live={live} />
 
       {micDenied && <NoticeBanner message={MSG.mic} />}
     </CollapsibleCard>
+  );
+}
+
+const STATUS_TEXT: Record<NoteCheckStatus, string> = {
+  correct: "Đúng nốt",
+  wrong: "Lệch nốt",
+  waiting: "Chưa đánh",
+  rest: "Nghỉ",
+};
+
+const STATUS_COLOR: Record<NoteCheckStatus, string> = {
+  correct: "var(--color-bvc-ok)",
+  wrong: "var(--color-bvc-error)",
+  waiting: "var(--color-bvc-bar)",
+  rest: "var(--color-bvc-bar)",
+};
+
+// Dải "Cần chơi" dưới nốt đang đo: nốt bản mẫu tới lượt và trạng thái khớp
+function NoteCheckStrip({ reading, compact }: { reading: NoteCheckReading; compact?: boolean }) {
+  const { expected, status } = reading;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "flex items-center gap-3 rounded-bvc-lg bg-bvc-ink px-3.5 py-2 text-white md:px-5 md:py-3",
+        compact && "max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:px-2.5"
+      )}
+    >
+      <span className="text-[10.5px] font-semibold text-bvc-bar">Cần chơi</span>
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-xl leading-none font-semibold md:text-2xl">{expected ? expected.vn : "--"}</span>
+        {expected && <span className="text-[11.5px] text-bvc-bar">{expected.en}</span>}
+      </span>
+      <span className="ml-auto text-[12.5px] font-semibold max-md:ml-0" style={{ color: STATUS_COLOR[status] }}>
+        {STATUS_TEXT[status]}
+      </span>
+    </div>
   );
 }

@@ -18,6 +18,8 @@ import { formatDate } from "@/features/ensemble/utils/formatClock";
 import { UploadPanel } from "@/features/practice/components/UploadPanel";
 import { cn } from "@/shared/utils/cn";
 import { RecordPanel } from "@/features/practice/components/RecordPanel";
+import { useExpectedNotes } from "@/features/practice/hooks/useExpectedNotes";
+import { useNoteCheck } from "@/features/practice/hooks/useNoteCheck";
 import { usePitchStream } from "@/features/practice/hooks/usePitchStream";
 import { usePracticeAudio } from "@/features/practice/hooks/usePracticeAudio";
 import { StudentShell } from "@/shared/components/bvc/StudentShell";
@@ -70,6 +72,18 @@ export function EnsemblePage() {
     targetBpm: practice.tracksResult?.targetBpm ?? 60,
     micDenied: practiceAudio.micState === "denied",
   });
+  // Kiểm tra nốt theo bè của mình, theo đúng vị trí các bè đang phát. Chỉ bật khi đeo tai nghe:
+  // dùng loa thì micro thu cả tiếng các bè khác nên không phân biệt được nốt của học viên
+  const expectedNotes = useExpectedNotes(practice.tracksResult?.mySheetMusicId ?? null);
+  const isNoteCheckMode = listening.mode === "headphones";
+  const noteCheck = useNoteCheck({
+    subscribe: pitchStream.subscribe,
+    active: status === "recording" && isNoteCheckMode && practiceAudio.micState !== "denied" && practiceAudio.ready,
+    notes: expectedNotes?.notes ?? null,
+    clock: practice.getPlaybackSec,
+  });
+  const noteCheckHint =
+    status === "recording" && expectedNotes && !isNoteCheckMode ? "Kiểm tra nốt chỉ bật khi dùng tai nghe." : undefined;
   const [isPromptForced, setIsPromptForced] = useState(false);
   const [startAfterChoice, setStartAfterChoice] = useState(false);
   const [isPromptDismissed, setIsPromptDismissed] = useState(false);
@@ -489,6 +503,9 @@ export function EnsemblePage() {
                 sheetId={tracksResult.mySheetMusicId}
                 targetBpm={tracksResult.targetBpm}
                 disabled={isBusy || Boolean(practice.take)}
+                isRecording={status === "recording"}
+                noteCheck={noteCheck}
+                noteCheckHint={noteCheckHint}
                 onOpen={stopPartsPreview}
                 audio={practiceAudio}
                 pitchStream={pitchStream}

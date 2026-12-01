@@ -165,6 +165,15 @@ export function useEnsemblePractice(pieceId: string, assignmentId: string | unde
     audiosRef.current.forEach((audio) => audio.pause());
   }, []);
 
+  /** Giây hiện tại của bản thu theo bè đang phát (đã cộng offset bè); null khi không bè nào đang phát. */
+  const getPlaybackSec = useCallback((): number | null => {
+    for (const track of tracks) {
+      const audio = audiosRef.current.get(track.id);
+      if (audio && !audio.paused) return audio.currentTime + track.offsetMs / 1000;
+    }
+    return null;
+  }, [tracks]);
+
   /** Phát mọi bè từ giây `positionSec` của bản thu, với tốc độ `rate`; tôn trọng offset từng bè. Gọi trong cú bấm. */
   const playTracksFrom = useCallback(
     (positionSec: number, rate: number) => {
@@ -460,6 +469,7 @@ export function useEnsemblePractice(pieceId: string, assignmentId: string | unde
     discardTake,
     playTracksFrom,
     pauseTracks,
+    getPlaybackSec,
     start,
     stop,
     cancel,
