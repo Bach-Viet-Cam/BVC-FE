@@ -5,9 +5,9 @@ import { CollapsibleCard } from "@/features/practice/components/CollapsibleCard"
 import { NoticeBanner } from "@/features/practice/components/NoticeBanner";
 import { MSG, TUNER_TOLERANCE_CENTS } from "@/features/practice/constants/practiceConstants";
 import { signed } from "@/features/practice/utils/practiceFormat";
-import type { NoteCheckReading } from "@/features/practice/hooks/useNoteCheck";
+import type { NoteCheckReading, NoteCheckRow } from "@/features/practice/hooks/useNoteCheck";
 import type { NoteInfo } from "@/features/practice/types/practiceTypes";
-import type { NoteCheckStatus } from "@/features/practice/utils/noteCheck";
+import type { NoteGrade } from "@/features/practice/utils/noteCheck";
 import { cn } from "@/shared/utils/cn";
 
 interface TunerCardProps {
@@ -130,7 +130,7 @@ export function TunerCard({
       </button>
 
       {noteCheck ? (
-        <NoteCheckStrip reading={noteCheck} compact={compact} />
+        <NoteCheckList reading={noteCheck} />
       ) : (
         noteCheckHint && <p className="text-[11.5px] text-bvc-muted">{noteCheckHint}</p>
       )}
@@ -142,40 +142,75 @@ export function TunerCard({
   );
 }
 
-const STATUS_TEXT: Record<NoteCheckStatus, string> = {
-  correct: "Đúng nốt",
-  wrong: "Lệch nốt",
-  waiting: "Chưa đánh",
-  rest: "Nghỉ",
+// Nhãn đọc màn hình theo màu của nốt
+const GRADE_LABEL: Record<NoteGrade, string> = {
+  correct: "đúng nốt",
+  near: "lệch ít",
+  wrong: "lệch nốt",
+  waiting: "chưa đánh",
 };
 
-const STATUS_COLOR: Record<NoteCheckStatus, string> = {
+const GRADE_COLOR: Record<NoteGrade, string> = {
   correct: "var(--color-bvc-ok)",
+  near: "var(--color-bvc-warn)",
   wrong: "var(--color-bvc-error)",
   waiting: "var(--color-bvc-bar)",
-  rest: "var(--color-bvc-bar)",
 };
 
-// Dải "Cần chơi" dưới nốt đang đo: nốt bản mẫu tới lượt và trạng thái khớp
-function NoteCheckStrip({ reading, compact }: { reading: NoteCheckReading; compact?: boolean }) {
-  const { expected, status } = reading;
+const CURRENT_ROW = 2;
+
+// "Rê 4, đúng nốt": số quãng tám lấy ở cuối tên quốc tế (D4)
+function rowLabel(row: NoteCheckRow): string {
+  const octave = row.note.en.match(/-?\d+$/)?.[0] ?? "";
+  return `${row.note.vn} ${octave}, ${GRADE_LABEL[row.grade]}`;
+}
+
+// Danh sách 5 dòng dưới nốt đang đo: 2 nốt đã qua (giữ màu đã chốt), nốt hiện tại (to nhất, màu cập nhật
+// trực tiếp), 2 nốt sắp tới (trung tính). Dòng trống vẫn giữ chỗ để thẻ không co lại.
+// Sang nốt mới thì khối dòng gắn lại (key) và trượt lên một dòng
+export function NoteCheckList({ reading }: { reading: NoteCheckReading }) {
+  const { rows } = reading;
+  const current = rows[CURRENT_ROW];
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={cn(
-        "flex items-center gap-3 rounded-bvc-lg bg-bvc-ink px-3.5 py-2 text-white md:px-5 md:py-3",
-        compact && "max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:px-2.5"
-      )}
-    >
-      <span className="text-[10.5px] font-semibold text-bvc-bar">Cần chơi</span>
-      <span className="flex items-baseline gap-1.5">
-        <span className="text-xl leading-none font-semibold md:text-2xl">{expected ? expected.vn : "--"}</span>
-        {expected && <span className="text-[11.5px] text-bvc-bar">{expected.en}</span>}
+    <div className="overflow-hidden rounded-bvc-lg bg-bvc-ink px-3.5 py-2 text-white [--note-row:1.75rem] md:px-5 md:py-3 md:[--note-row:2rem]">
+      <span role="status" aria-live="polite" className="sr-only">
+        {current ? rowLabel(current) : ""}
       </span>
-      <span className="ml-auto text-[12.5px] font-semibold max-md:ml-0" style={{ color: STATUS_COLOR[status] }}>
-        {STATUS_TEXT[status]}
-      </span>
+      <div key={current?.index ?? "none"} className="animate-note-slide motion-reduce:animate-none">
+        {rows.map((row, position) => {
+          const isCurrent = position === CURRENT_ROW;
+          const isUpcoming = position > CURRENT_ROW;
+          const far = position === 0 || position === 4;
+          return (
+            <div
+              key={position}
+              data-testid="note-check-row"
+              aria-label={row ? rowLabel(row) : undefined}
+              className={cn(
+                "flex h-(--note-row) items-center justify-center gap-1.5",
+                !isCurrent && (far ? "opacity-55" : "opacity-80")
+              )}
+            >
+              {row && (
+                <>
+                  <span
+                    className={cn(
+                      "leading-none font-semibold",
+                      isCurrent ? "text-xl md:text-2xl" : "text-[13px] md:text-sm"
+                    )}
+                    style={isUpcoming ? undefined : { color: GRADE_COLOR[row.grade] }}
+                  >
+                    {row.note.vn}
+                  </span>
+                  <span className={cn("text-bvc-bar", isCurrent ? "text-[11.5px]" : "text-[10.5px]")}>
+                    {row.note.en}
+                  </span>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

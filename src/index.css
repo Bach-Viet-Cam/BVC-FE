@@ -136,6 +136,17 @@
     }
   }
 
+  /* Danh sách nốt cần chơi: sang nốt mới thì cả dãy trượt lên một dòng (--note-row = chiều cao một dòng) */
+  --animate-note-slide: note-slide 200ms ease-out;
+  @keyframes note-slide {
+    from {
+      transform: translateY(var(--note-row));
+    }
+    to {
+      transform: none;
+    }
+  }
+
   /* Popup tai nghe (màn hòa tấu): vẽ nét, kéo dây, cắm jack, sóng âm, dấu tích */
   --animate-hp-draw: hp-draw 900ms ease-out both;
   --animate-hp-cable: hp-cable 4.2s ease-in-out 900ms infinite both;

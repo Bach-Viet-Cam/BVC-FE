@@ -152,7 +152,6 @@ export const TUNER_NOTE_HYSTERESIS_CENTS = 75;
 export const NOTE_CHECK_TOLERANCE_S = 0.15;
 export const NOTE_CHECK_NEAR_CENTS = 50; // lệch trong ngưỡng này (ngoài ngưỡng tuner) là "lệch ít"
 export const NOTE_CHECK_MIN_HIT_FRAMES = 2; // cần vài khung khớp liền để một khung nhiễu không tính là đúng
-export const NOTE_CHECK_RECENT_S = 0.2; // tiếng gần nhất còn tính là "đang chơi"
 export const NOTE_CHECK_TICK_MS = 100;
 
 export const CLICK_LOOKAHEAD_S = 0.12;
