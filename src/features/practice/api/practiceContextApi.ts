@@ -3,6 +3,7 @@ import type { ApiResponse } from "@/shared/types/commonTypes";
 import type {
   PracticeContext,
   PracticeContextQuery,
+  PracticeExpectedNotes,
   PracticeInstrumentTunes,
   PracticeTargetBpm,
 } from "@/features/practice/types/practiceContextTypes";
@@ -19,6 +20,13 @@ export const practiceContextApi = {
   getTunes: (sheetMusicId: string, signal?: AbortSignal) =>
     axiosClient
       .get<ApiResponse<PracticeInstrumentTunes>>(`/practice/sheets/${encodeURIComponent(sheetMusicId)}/tunes`, {
+        signal,
+        timeout: 15_000,
+      })
+      .then((response) => response.data.data),
+  getExpectedNotes: (sheetMusicId: string, signal?: AbortSignal) =>
+    axiosClient
+      .get<ApiResponse<PracticeExpectedNotes>>(`/practice/sheets/${encodeURIComponent(sheetMusicId)}/expected-notes`, {
         signal,
         timeout: 15_000,
       })

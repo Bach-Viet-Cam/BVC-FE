@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -39,13 +39,14 @@ import { usePitchStream } from "@/features/practice/hooks/usePitchStream";
 import { useRecorder } from "@/features/practice/hooks/useRecorder";
 import { usePracticeContext } from "@/features/practice/hooks/usePracticeContext";
 import { usePracticeTargetBpm } from "@/features/practice/hooks/usePracticeTargetBpm";
+import { useExpectedNotes } from "@/features/practice/hooks/useExpectedNotes";
 import { useInstrumentTunes } from "@/features/practice/hooks/useInstrumentTunes";
+import { useNoteCheck } from "@/features/practice/hooks/useNoteCheck";
 import { useActiveSubmission } from "@/features/practice/hooks/useActiveSubmission";
 import { useFilePreview } from "@/features/practice/hooks/useFilePreview";
 import { useResultPart } from "@/features/practice/hooks/useResultPart";
 import { useSegmentSubmit } from "@/features/practice/hooks/useSegmentSubmit";
 import { readAudioFile } from "@/features/practice/utils/readAudioFile";
-import { midiToNoteInfo, noteAtTime } from "@/features/practice/utils/noteMath";
 import { noteGridBeats } from "@/features/practice/utils/tempoEstimator";
 import { fmtTime } from "@/features/practice/utils/practiceFormat";
 import { buildDemoSession } from "@/features/practice/utils/practiceSession";
@@ -201,8 +202,23 @@ export function RecordPage() {
   });
   const liveBpm = live ? tempo.liveBpm : null;
 
-  const expectedMidi = noteAtTime(session.notes, rec === "recording" ? elapsed : 0).midi;
-  const expectedNote = useMemo(() => midiToNoteInfo(expectedMidi), [expectedMidi]);
+  // Kiểm tra nốt theo bản mẫu. Cả bài: nốt đầu của bản mẫu khớp lúc vừa đếm nhịp xong, thời gian co giãn theo
+  // tốc độ luyện so với tốc độ bản mẫu. Luyện đoạn: bản mẫu đoạn đã cùng tốc độ, bắt đầu từ đầu đoạn
+  const expectedNotes = useExpectedNotes(sheetId);
+  const { recordStartTime } = recorder;
+  const noteClock = useCallback(() => {
+    if (!audio.ctx || recordStartTime === null || !expectedNotes) return null;
+    const sinceStart = audio.ctx.currentTime - recordStartTime;
+    if (sinceStart < 0) return null;
+    if (segmentMode) return segStart + sinceStart;
+    return expectedNotes.notes[0].start + (sinceStart * session.targetBpm) / expectedNotes.referenceBpm;
+  }, [audio.ctx, recordStartTime, expectedNotes, segmentMode, segStart, session.targetBpm]);
+  const noteCheck = useNoteCheck({
+    subscribe: pitchStream.subscribe,
+    active: rec === "recording" && session.hasPitch && !micDenied && audio.ready,
+    notes: expectedNotes?.notes ?? null,
+    clock: noteClock,
+  });
 
   const bpmHint = useMemo(() => {
     if (rec === "countin") return "Đang đếm nhịp";
@@ -383,7 +399,7 @@ export function RecordPage() {
                     cents={tuner.cents}
                     detectedNote={tuner.detectedNote}
                     detectedHz={tuner.detectedHz}
-                    expectedNote={expectedNote}
+                    noteCheck={noteCheck}
                     canOpenDetail={canOpenDetail}
                     onOpenTuner={() => openDetail("tuner")}
                     micDenied={micDenied}

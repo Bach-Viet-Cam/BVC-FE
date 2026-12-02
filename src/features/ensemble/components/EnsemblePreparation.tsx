@@ -11,12 +11,16 @@ import { useInstrumentTunes } from "@/features/practice/hooks/useInstrumentTunes
 import { useLiveTuner } from "@/features/practice/hooks/useLiveTuner";
 import { type PitchStream } from "@/features/practice/hooks/usePitchStream";
 import { type EnsembleLiveTempo } from "@/features/ensemble/hooks/useEnsembleLiveTempo";
+import { type NoteCheckReading } from "@/features/practice/hooks/useNoteCheck";
 
 /** Hai thẻ Nhịp + Tuner như trang luyện tập, đặt chung một hàng (từ md). */
 export function EnsemblePreparation({
   sheetId,
   targetBpm,
   disabled,
+  isRecording = false,
+  noteCheck = null,
+  noteCheckHint,
   onOpen,
   audio,
   pitchStream,
@@ -28,6 +32,10 @@ export function EnsemblePreparation({
   targetBpm: number;
   /** Đang đếm nhịp/thu/đã có bản thu: khóa mở chi tiết và tuner. */
   disabled: boolean;
+  /** Đang thu: tuner vẫn đo để đi cùng phần kiểm tra nốt, nhưng không mở chi tiết. */
+  isRecording?: boolean;
+  noteCheck?: NoteCheckReading | null;
+  noteCheckHint?: string;
   onOpen: () => void;
   audio: PracticeAudio;
   pitchStream: PitchStream;
@@ -42,7 +50,8 @@ export function EnsemblePreparation({
   const tunes = useInstrumentTunes(sheetId ?? "");
   const micDenied = audio.micState === "denied";
   // Hộp lên dây tự đo bằng micro này, nên thẻ nhường để không tính cao độ hai lần
-  const tunerActive = Boolean(sheetId) && tunerOpen && !disabled && !micDenied && audio.ready && tool !== "tuner";
+  const tunerActive =
+    Boolean(sheetId) && tunerOpen && (!disabled || isRecording) && !micDenied && audio.ready && tool !== "tuner";
   const tuner = useLiveTuner({ subscribe: pitchStream.subscribe, active: tunerActive });
 
   const navigate = useNavigate();
@@ -90,6 +99,8 @@ export function EnsemblePreparation({
             canOpenDetail={!disabled}
             onOpenTuner={() => open("tuner")}
             micDenied={micDenied}
+            noteCheck={noteCheck}
+            noteCheckHint={noteCheckHint}
             compact
           />
         )}
