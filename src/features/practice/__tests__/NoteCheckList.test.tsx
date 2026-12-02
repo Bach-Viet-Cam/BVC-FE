@@ -38,3 +38,15 @@ describe("NoteCheckList", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Sol 4, đúng nốt");
   });
 });
+
+describe("NoteCheckList màu", () => {
+  it("đúng nốt dùng màu xanh sáng cho nền tối, nốt đã qua không bị làm mờ", () => {
+    render(
+      <NoteCheckList
+        reading={{ rows: [row(0, "Sol", "G4", "correct"), null, row(1, "La", "A4", "waiting"), null, null] }}
+      />
+    );
+    expect(screen.getByText("Sol").style.color).toBe("var(--color-bvc-ok-on-ink)");
+    expect(screen.getAllByTestId("note-check-row")[0].className).not.toMatch(/opacity/);
+  });
+});

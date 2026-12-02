@@ -218,6 +218,7 @@ export function RecordPage() {
     active: rec === "recording" && session.hasPitch && !micDenied && audio.ready,
     notes: expectedNotes?.notes ?? null,
     clock: noteClock,
+    previewFrom: segmentMode ? segStart : (expectedNotes?.notes[0]?.start ?? null),
   });
 
   const bpmHint = useMemo(() => {

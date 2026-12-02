@@ -151,7 +151,7 @@ const GRADE_LABEL: Record<NoteGrade, string> = {
 };
 
 const GRADE_COLOR: Record<NoteGrade, string> = {
-  correct: "var(--color-bvc-ok)",
+  correct: "var(--color-bvc-ok-on-ink)",
   near: "var(--color-bvc-warn)",
   wrong: "var(--color-bvc-error)",
   waiting: "var(--color-bvc-bar)",
@@ -188,7 +188,7 @@ export function NoteCheckList({ reading }: { reading: NoteCheckReading }) {
               aria-label={row ? rowLabel(row) : undefined}
               className={cn(
                 "flex h-(--note-row) items-center justify-center gap-1.5",
-                !isCurrent && (far ? "opacity-55" : "opacity-80")
+                isUpcoming && (far ? "opacity-55" : "opacity-80")
               )}
             >
               {row && (
