@@ -154,7 +154,7 @@ const GRADE_COLOR: Record<NoteGrade, string> = {
   correct: "var(--color-bvc-ok-on-ink)",
   near: "var(--color-bvc-warn)",
   wrong: "var(--color-bvc-error)",
-  waiting: "var(--color-bvc-bar)",
+  waiting: "var(--color-bvc-bar-strong)", // xám đậm để nốt bỏ lỡ khác nốt sắp tới (trắng)
 };
 
 const CURRENT_ROW = 2;
@@ -172,7 +172,7 @@ export function NoteCheckList({ reading }: { reading: NoteCheckReading }) {
   const { rows } = reading;
   const current = rows[CURRENT_ROW];
   return (
-    <div className="overflow-hidden rounded-bvc-lg bg-bvc-ink px-3.5 py-2 text-white [--note-row:1.75rem] md:px-5 md:py-3 md:[--note-row:2rem]">
+    <div className="overflow-hidden rounded-bvc-lg bg-bvc-ink px-3.5 py-2 text-white [--note-row:1.75rem] md:px-5 md:py-4 md:[--note-row:2.75rem]">
       <span role="status" aria-live="polite" className="sr-only">
         {current ? rowLabel(current) : ""}
       </span>
@@ -196,13 +196,13 @@ export function NoteCheckList({ reading }: { reading: NoteCheckReading }) {
                   <span
                     className={cn(
                       "leading-none font-semibold",
-                      isCurrent ? "text-xl md:text-2xl" : "text-[13px] md:text-sm"
+                      isCurrent ? "text-xl md:text-4xl" : "text-[13px] md:text-xl"
                     )}
                     style={isUpcoming ? undefined : { color: GRADE_COLOR[row.grade] }}
                   >
                     {row.note.vn}
                   </span>
-                  <span className={cn("text-bvc-bar", isCurrent ? "text-[11.5px]" : "text-[10.5px]")}>
+                  <span className={cn("text-bvc-bar", isCurrent ? "text-[11.5px] md:text-sm" : "text-[10.5px] md:text-xs")}>
                     {row.note.en}
                   </span>
                 </>

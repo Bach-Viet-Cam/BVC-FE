@@ -50,3 +50,14 @@ describe("NoteCheckList màu", () => {
     expect(screen.getAllByTestId("note-check-row")[0].className).not.toMatch(/opacity/);
   });
 });
+
+describe("NoteCheckList nốt bỏ lỡ", () => {
+  it("nốt đã qua chưa đánh dùng xám đậm để khác nốt sắp tới", () => {
+    render(
+      <NoteCheckList
+        reading={{ rows: [null, row(0, "Sol", "G4", "waiting"), row(1, "La", "A4", "waiting"), null, null] }}
+      />
+    );
+    expect(screen.getByText("Sol").style.color).toBe("var(--color-bvc-bar-strong)");
+  });
+});
