@@ -28,9 +28,14 @@ function watchForUpdates(registration: ServiceWorkerRegistration) {
   const check = () => {
     if (navigator.onLine) void registration.update().catch(() => undefined);
   };
+  check();
   window.setInterval(check, UPDATE_CHECK_INTERVAL_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") check();
+  });
+  window.addEventListener("online", check);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) check();
   });
 }
 
