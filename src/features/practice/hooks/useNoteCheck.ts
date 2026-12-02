@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   NOTE_CHECK_MIN_HIT_FRAMES,
-  NOTE_CHECK_RECENT_S,
   NOTE_CHECK_TICK_MS,
   NOTE_CHECK_TOLERANCE_S,
 } from "@/features/practice/constants/practiceConstants";
@@ -10,16 +9,23 @@ import type { ExpectedNote } from "@/features/practice/types/practiceAudioTypes"
 import type { NoteInfo } from "@/features/practice/types/practiceTypes";
 import { hzToMidiFloat, midiToNoteInfo } from "@/features/practice/utils/noteMath";
 import {
-  isSameNoteName,
-  type NoteCheckStatus,
-  noteCheckStatus,
-  notesNear,
-  soundingNoteIndex,
+  currentNoteIndex,
+  gradeNote,
+  type NoteGrade,
+  type NoteHits,
+  noteWindow,
+  recordFrame,
 } from "@/features/practice/utils/noteCheck";
 
+export interface NoteCheckRow {
+  index: number; // vị trí nốt trong bản mẫu
+  note: NoteInfo;
+  grade: NoteGrade;
+}
+
+// Luôn 5 ô: 2 nốt trước, nốt hiện tại (rows[2]), 2 nốt sau; null khi ngoài bài
 export interface NoteCheckReading {
-  expected: NoteInfo | null; // null khi đang nghỉ
-  status: NoteCheckStatus;
+  rows: (NoteCheckRow | null)[];
 }
 
 interface UseNoteCheckOptions {
@@ -28,11 +34,33 @@ interface UseNoteCheckOptions {
   notes: ExpectedNote[] | null;
   // Giây hiện tại trên dòng thời gian bản mẫu; null khi chưa vào phần thu
   clock: () => number | null;
+  // Giây trên dòng thời gian bản mẫu nơi phần thu sẽ bắt đầu. Có giá trị thì lúc chưa thu (hoặc đang đếm nhịp) vẫn hiện
+  // danh sách với các nốt sắp chơi, để thẻ không đổi chiều cao khi bắt đầu ghi
+  previewFrom?: number | null;
 }
 
-// So nốt micro nghe được với nốt bản mẫu đang tới lượt: một nốt là đúng khi trong khoảng ±150 ms quanh nốt
-// có vài khung cùng tên nốt. Chỉ để hiển thị, không lưu kết quả
-export function useNoteCheck({ subscribe, active, notes, clock }: UseNoteCheckOptions): NoteCheckReading | null {
+// Nốt bắt đầu đúng lúc vào phần thu là nốt sắp chơi, chưa phải nốt hiện tại
+const PREVIEW_EPSILON_S = 1e-6;
+
+function buildRows(notes: ExpectedNote[], currentIndex: number, hits: Map<number, NoteHits>): (NoteCheckRow | null)[] {
+  return noteWindow(currentIndex, notes.length).map((index) =>
+    index === null
+      ? null
+      : {
+          index,
+          note: midiToNoteInfo(notes[index].midi),
+          grade: gradeNote(hits.get(index), NOTE_CHECK_MIN_HIT_FRAMES),
+        }
+  );
+}
+
+function sameRows(prev: NoteCheckReading, rows: (NoteCheckRow | null)[]): boolean {
+  return prev.rows.every((row, i) => row?.index === rows[i]?.index && row?.grade === rows[i]?.grade);
+}
+
+// So cao độ micro nghe được với các nốt bản mẫu quanh thời điểm hiện tại (lệch ±150 ms), chấm từng nốt theo cent
+// có xét quãng tám. Chỉ để hiển thị, không lưu kết quả
+export function useNoteCheck({ subscribe, active, notes, clock, previewFrom = null }: UseNoteCheckOptions): NoteCheckReading | null {
   const [reading, setReading] = useState<NoteCheckReading | null>(null);
   const clockRef = useRef(clock);
   useEffect(() => {
@@ -42,17 +70,12 @@ export function useNoteCheck({ subscribe, active, notes, clock }: UseNoteCheckOp
 
   useEffect(() => {
     if (!isRunning || !notes) return;
-    const hitFrames = new Map<number, number>();
-    let recent: { midi: number; at: number } | null = null;
+    const hits = new Map<number, NoteHits>();
 
     const unsubscribe = subscribe((frame) => {
       const t = clockRef.current();
       if (t === null || frame.hz === null) return;
-      const midi = Math.round(hzToMidiFloat(frame.hz));
-      recent = { midi, at: t };
-      notesNear(notes, t, NOTE_CHECK_TOLERANCE_S).forEach((index) => {
-        if (isSameNoteName(midi, notes[index].midi)) hitFrames.set(index, (hitFrames.get(index) ?? 0) + 1);
-      });
+      recordFrame(hits, notes, t, hzToMidiFloat(frame.hz), NOTE_CHECK_TOLERANCE_S);
     });
 
     const timer = window.setInterval(() => {
@@ -61,18 +84,8 @@ export function useNoteCheck({ subscribe, active, notes, clock }: UseNoteCheckOp
         setReading((prev) => (prev === null ? prev : null));
         return;
       }
-      const index = soundingNoteIndex(notes, t);
-      const expectedMidi = index < 0 ? null : notes[index].midi;
-      const status = noteCheckStatus({
-        expectedMidi,
-        hitFrames: index < 0 ? 0 : (hitFrames.get(index) ?? 0),
-        minHitFrames: NOTE_CHECK_MIN_HIT_FRAMES,
-        recentMidi: recent && t - recent.at <= NOTE_CHECK_RECENT_S ? recent.midi : null,
-      });
-      const expected = expectedMidi === null ? null : midiToNoteInfo(expectedMidi);
-      setReading((prev) =>
-        prev && prev.status === status && prev.expected?.en === expected?.en ? prev : { expected, status }
-      );
+      const rows = buildRows(notes, currentNoteIndex(notes, t), hits);
+      setReading((prev) => (prev && sameRows(prev, rows) ? prev : { rows }));
     }, NOTE_CHECK_TICK_MS);
 
     return () => {
@@ -82,5 +95,13 @@ export function useNoteCheck({ subscribe, active, notes, clock }: UseNoteCheckOp
     };
   }, [subscribe, isRunning, notes]);
 
-  return isRunning ? reading : null;
+  const previewReading = useMemo<NoteCheckReading | null>(
+    () =>
+      previewFrom !== null && notes && notes.length > 0
+        ? { rows: buildRows(notes, currentNoteIndex(notes, previewFrom - PREVIEW_EPSILON_S), new Map()) }
+        : null,
+    [previewFrom, notes]
+  );
+
+  return (isRunning ? reading : null) ?? previewReading;
 }

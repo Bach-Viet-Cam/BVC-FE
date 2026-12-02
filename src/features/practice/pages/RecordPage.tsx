@@ -218,6 +218,7 @@ export function RecordPage() {
     active: rec === "recording" && session.hasPitch && !micDenied && audio.ready,
     notes: expectedNotes?.notes ?? null,
     clock: noteClock,
+    previewFrom: segmentMode ? segStart : (expectedNotes?.notes[0]?.start ?? null),
   });
 
   const bpmHint = useMemo(() => {
@@ -365,6 +366,10 @@ export function RecordPage() {
 
   const assignment = context?.assignment ?? null;
   const referenceAudio = context?.sheet.referenceAudio ?? null;
+  // Bản thu mẫu chỉ hiện khi chưa đếm nhịp/ghi (luyện cả bài, chế độ ghi âm)
+  const shownReference =
+    !segmentMode && showAdvanced && mode === "record" && (rec === "idle" || rec === "preview") ? referenceAudio : null;
+  const referenceShown = shownReference !== null;
   const segmentTeacherUrl = originalData?.audio.teacherUrl ?? null;
   const subtitle = context
     ? [context.sheet.name, context.sheet.instrument.name, context.classRecord?.name].filter(Boolean).join(" · ")
@@ -389,9 +394,16 @@ export function RecordPage() {
           </div>
 
           <div className="contents md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-5">
-            <div className={cn("contents md:grid md:gap-5", tunerShown ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-1")}>
+            {/* Desktop: Nhịp và bản thu mẫu xếp chồng ở cột trái, Tuner trải 2 hàng ở cột phải để đủ chỗ cho danh sách nốt */}
+            <div
+              className={cn(
+                "contents md:grid md:gap-5",
+                tunerShown ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-1",
+                referenceShown && "md:grid-rows-[1fr_auto]"
+              )}
+            >
               {tunerShown && (
-                <div className="mx-3.5 md:order-2 md:mx-0">
+                <div className={cn("mx-3.5 md:order-2 md:mx-0", referenceShown && "md:row-span-2")}>
                   <TunerCard
                     open={tunerOpen}
                     onToggle={() => setTunerOpen((value) => !value)}
@@ -444,6 +456,17 @@ export function RecordPage() {
                   />
                 </div>
               )}
+
+              {/* Bản thu mẫu nằm trên thẻ ghi âm; gỡ khỏi màn hình khi đang đếm nhịp/ghi để tiếng mẫu không lọt vào micro */}
+              {shownReference && (
+                <div className="mx-3.5 md:order-3 md:col-start-1 md:mx-0">
+                  <ReferenceAudioPlayer
+                    key={shownReference.url}
+                    url={shownReference.url}
+                    isFallback={shownReference.isFallback}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Chế độ đoạn: timeline đoạn + nghe mẫu đoạn, đặt đúng chỗ bản thu mẫu của luyện cả bài */}
@@ -468,20 +491,6 @@ export function RecordPage() {
               </div>
             )}
 
-            {/* Bản thu mẫu nằm trên thẻ ghi âm; gỡ khỏi màn hình khi đang đếm nhịp/ghi để tiếng mẫu không lọt vào micro */}
-            {!segmentMode &&
-              showAdvanced &&
-              referenceAudio &&
-              mode === "record" &&
-              (rec === "idle" || rec === "preview") && (
-                <div className="mx-3.5 md:mx-0">
-                  <ReferenceAudioPlayer
-                    key={referenceAudio.url}
-                    url={referenceAudio.url}
-                    isFallback={referenceAudio.isFallback}
-                  />
-                </div>
-              )}
 
             <div className="contents">
               <div className="mx-3.5 flex min-h-0 flex-1 flex-col gap-2.75 pb-5.5 md:mx-0 md:min-h-98 md:rounded-bvc-xl md:border md:border-bvc-border md:bg-white md:p-5.5 md:pb-5.5">

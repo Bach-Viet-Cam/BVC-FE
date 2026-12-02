@@ -28,6 +28,7 @@
   --color-bvc-bar-strong: #9fb0a5;
   --color-bvc-ok: #2e7d4f;
   --color-bvc-ok-tint: #e8f3ec;
+  --color-bvc-ok-on-ink: #6fd39a; /* xanh "đúng" đặt trên nền bvc-ink (bvc-ok quá tối trên nền này) */
   --color-bvc-ok-border: #bcdcc8;
   --color-bvc-warn: #d99b1e;
   --color-bvc-warn-border: #f9d2c2;
@@ -132,6 +133,17 @@
     }
     to {
       opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Danh sách nốt cần chơi: sang nốt mới thì cả dãy trượt lên một dòng (--note-row = chiều cao một dòng) */
+  --animate-note-slide: note-slide 200ms ease-out;
+  @keyframes note-slide {
+    from {
+      transform: translateY(var(--note-row));
+    }
+    to {
       transform: none;
     }
   }
