@@ -142,7 +142,9 @@ export function RecordPage() {
   const tunes = useInstrumentTunes(sheetId);
   const session = useMemo(() => {
     const sheetLen = context?.sheet.durationSec;
-    const pieceLen = sheetLen ? Math.min(FILE_MAX_S, Math.max(FILE_MIN_S, Math.round(sheetLen) + RECORD_EXTRA_S)) : undefined;
+    const pieceLen = sheetLen
+      ? Math.min(FILE_MAX_S, Math.max(FILE_MIN_S, Math.round(sheetLen) + RECORD_EXTRA_S))
+      : undefined;
     const base = buildDemoSession(demo.noPitch, targetBpm, pieceLen);
     if (!segmentMode) return base;
     return { ...base, pieceLenSec: segEnd - segStart + SEGMENT_TAIL_SEC, countInBeats: segCountIn ? undefined : 0 };
@@ -393,50 +395,48 @@ export function RecordPage() {
             {context && <SheetPanel songId={context.piece.id} sheetId={context.sheet.id} />}
           </div>
 
-          <div className="contents md:flex md:min-h-0 md:flex-1 md:flex-col md:gap-5">
-            {/* Desktop: Nhịp và bản thu mẫu xếp chồng ở cột trái, Tuner trải 2 hàng ở cột phải để đủ chỗ cho danh sách nốt */}
-            <div
-              className={cn(
-                "contents md:grid md:gap-5",
-                tunerShown ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-1",
-                referenceShown && "md:grid-rows-[1fr_auto]"
-              )}
-            >
-              {tunerShown && (
-                <div className={cn("mx-3.5 md:order-2 md:mx-0", referenceShown && "md:row-span-2")}>
-                  <TunerCard
-                    open={tunerOpen}
-                    onToggle={() => setTunerOpen((value) => !value)}
-                    live={tuner.live}
-                    cents={tuner.cents}
-                    detectedNote={tuner.detectedNote}
-                    detectedHz={tuner.detectedHz}
-                    noteCheck={noteCheck}
-                    canOpenDetail={canOpenDetail}
-                    onOpenTuner={() => openDetail("tuner")}
-                    micDenied={micDenied}
-                  />
-                </div>
-              )}
+          <div
+            className={cn(
+              "contents md:grid md:min-h-0 md:flex-1 md:gap-5",
+              tunerShown ? "md:grid-cols-[2fr_1fr]" : "md:grid-cols-1"
+            )}
+          >
+            {tunerShown && (
+              <div className="mx-3.5 md:col-start-2 md:row-start-1 md:mx-0">
+                <TunerCard
+                  open={tunerOpen}
+                  onToggle={() => setTunerOpen((value) => !value)}
+                  live={tuner.live}
+                  cents={tuner.cents}
+                  detectedNote={tuner.detectedNote}
+                  detectedHz={tuner.detectedHz}
+                  noteCheck={noteCheck}
+                  canOpenDetail={canOpenDetail}
+                  onOpenTuner={() => openDetail("tuner")}
+                  micDenied={micDenied}
+                />
+              </div>
+            )}
 
-              {isMobile && mode === "record" && (
-                <button
-                  type="button"
-                  aria-expanded={advancedOpen}
-                  onClick={() => setAdvancedOpen((value) => !value)}
-                  className="mx-3.5 flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-bvc-border text-sm font-medium text-bvc-muted"
-                >
-                  {advancedOpen ? "Ẩn nâng cao" : "Xem nâng cao"}
-                  {advancedOpen ? (
-                    <ChevronUp className="size-4" aria-hidden />
-                  ) : (
-                    <ChevronDown className="size-4" aria-hidden />
-                  )}
-                </button>
-              )}
+            {isMobile && mode === "record" && (
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                onClick={() => setAdvancedOpen((value) => !value)}
+                className="mx-3.5 flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-bvc-border text-sm font-medium text-bvc-muted"
+              >
+                {advancedOpen ? "Ẩn nâng cao" : "Xem nâng cao"}
+                {advancedOpen ? (
+                  <ChevronUp className="size-4" aria-hidden />
+                ) : (
+                  <ChevronDown className="size-4" aria-hidden />
+                )}
+              </button>
+            )}
 
+            <div className="contents md:col-start-1 md:row-start-1 md:flex md:min-w-0 md:flex-col md:gap-5">
               {mode === "record" && showAdvanced && (
-                <div className="mx-3.5 md:order-1 md:mx-0">
+                <div className="mx-3.5 md:mx-0">
                   <TempoCard
                     open={tempoOpen}
                     onToggle={() => setTempoOpen((value) => !value)}
@@ -459,7 +459,7 @@ export function RecordPage() {
 
               {/* Bản thu mẫu nằm trên thẻ ghi âm; gỡ khỏi màn hình khi đang đếm nhịp/ghi để tiếng mẫu không lọt vào micro */}
               {shownReference && (
-                <div className="mx-3.5 md:order-3 md:col-start-1 md:mx-0">
+                <div className="mx-3.5 md:mx-0">
                   <ReferenceAudioPlayer
                     key={shownReference.url}
                     url={shownReference.url}
@@ -467,177 +467,176 @@ export function RecordPage() {
                   />
                 </div>
               )}
-            </div>
 
-            {/* Chế độ đoạn: timeline đoạn + nghe mẫu đoạn, đặt đúng chỗ bản thu mẫu của luyện cả bài */}
-            {segmentMode && (segmentDurationSec > 0 || segmentTeacherUrl) && (
-              <div className="mx-3.5 flex flex-col gap-3.5 rounded-bvc-xl border border-bvc-border bg-white p-4 md:mx-0 md:p-5.5">
-                {segmentDurationSec > 0 && (
-                  <SegmentTimeline
-                    durationSec={segmentDurationSec}
-                    start={segStart}
-                    end={segEnd}
-                    issues={originalData?.issues ?? []}
-                  />
-                )}
-                {segmentTeacherUrl && (rec === "idle" || rec === "preview") && (
-                  <SegmentReferencePlayer
-                    key={segmentTeacherUrl}
-                    url={segmentTeacherUrl}
-                    start={segStart}
-                    end={segEnd}
-                  />
-                )}
-              </div>
-            )}
-
-
-            <div className="contents">
-              <div className="mx-3.5 flex min-h-0 flex-1 flex-col gap-2.75 pb-5.5 md:mx-0 md:min-h-98 md:rounded-bvc-xl md:border md:border-bvc-border md:bg-white md:p-5.5 md:pb-5.5">
-                {!segmentMode && (
-                  <div className="contents md:flex md:shrink-0 md:items-center md:justify-between md:gap-4">
-                    <div className="flex shrink-0 gap-1 rounded-full border border-bvc-border-strong bg-bvc-surface p-0.75 md:w-85 md:border-0 md:bg-bvc-panel">
-                      {(["record", "upload"] as const).map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={mode === value}
-                          onClick={() => switchMode(value)}
-                          className={cn(
-                            "min-h-10 flex-1 cursor-pointer rounded-full text-sm font-medium md:min-h-10.5",
-                            mode === value ? "bg-bvc-ink text-white" : "text-bvc-muted",
-                            recActive && "opacity-60"
-                          )}
-                        >
-                          {value === "record" ? "Ghi âm" : "Tải file lên"}
-                        </button>
-                      ))}
-                    </div>
-
-                    <p
-                      className={cn(
-                        "shrink-0 text-xs leading-normal text-bvc-muted md:text-right md:text-[12.5px]",
-                        !showAdvanced && "hidden"
-                      )}
-                    >
-                      Định dạng MP3, WAV, M4A - tối đa 20 MB
-                      <br />
-                      Thời lượng từ 00:10 đến 03:00
-                    </p>
-                  </div>
-                )}
-
-                {notices.map((text) => (
-                  <NoticeBanner key={text} message={text} />
-                ))}
-
-                {mode === "record" ? (
-                  <RecordPanel
-                    rec={rec}
-                    elapsed={elapsed}
-                    countBeat={countBeat}
-                    takeLen={recorder.takeLen}
-                    analyser={audio.analyser}
-                    previewPeaks={recorder.take?.peaks ?? []}
-                    playing={recorder.playing}
-                    playPos={recorder.playPos}
-                    blocked={blocked}
-                    micDenied={micDenied}
-                    weakNetwork={uploadWeak}
-                    errorText={fileErrorMessage(errorKind)}
-                    weakMessage={MSG.weak}
-                    sendDisabled={sendDisabled}
-                    sendLabel={sendLabel}
-                    onStart={handleStart}
-                    onStop={recorder.stop}
-                    onTogglePlay={recorder.togglePlay}
-                    onSeek={recorder.seek}
-                    volume={recorder.volume}
-                    muted={recorder.muted}
-                    rate={recorder.rate}
-                    onVolumeChange={recorder.setVolume}
-                    onToggleMute={recorder.toggleMute}
-                    onRateChange={recorder.setRate}
-                    onRerecord={recorder.reset}
-                    onDownload={handleDownload}
-                    onSend={() => void handleSend()}
-                    targetBpm={targetBpm}
-                    pieceLen={segmentMode ? session.pieceLenSec : undefined}
-                    idleNote={segmentMode && !segCountIn ? IDLE_NOTE_NO_COUNT_IN : undefined}
-                    headerAction={
-                      segmentMode &&
-                      originalData && (
-                        <button
-                          type="button"
-                          disabled={recActive}
-                          onClick={() => setSegmentPickerOpen(true)}
-                          className="min-h-11 shrink-0 cursor-pointer rounded-full border border-bvc-border px-4 text-sm font-medium text-bvc-ink disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          Đổi đoạn
-                        </button>
-                      )
-                    }
-                  />
-                ) : (
-                  <UploadPanel
-                    file={file}
-                    playing={preview.playing}
-                    position={preview.position}
-                    blocked={blocked}
-                    weakNetwork={uploadWeak}
-                    errorText={fileErrorMessage(errorKind)}
-                    weakMessage={MSG.weak}
-                    sendDisabled={sendDisabled}
-                    sendLabel={sendLabel}
-                    onPick={openFilePicker}
-                    onPickOther={openFilePicker}
-                    onTogglePlay={preview.toggle}
-                    onSend={() => void handleSend()}
-                  />
-                )}
-                {segmentMode && recActive && (
-                  // Huỷ khi đếm nhịp / đang thu: bỏ bản thu, không gọi API, kết quả trước giữ nguyên
-                  <button
-                    type="button"
-                    onClick={recorder.reset}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border border-bvc-border-strong text-sm font-medium text-bvc-ink"
-                  >
-                    Huỷ
-                  </button>
-                )}
-                {assignmentId && (
-                  <label className="flex min-h-11 items-start gap-3 py-3 text-sm leading-relaxed text-bvc-muted">
-                    <input
-                      type="checkbox"
-                      className="mt-1 size-5 shrink-0 accent-bvc-ink"
-                      checked={shareAfterVerification}
-                      disabled={uploading}
-                      onChange={(event) => setShareAfterVerification(event.target.checked)}
+              {/* Chế độ đoạn: timeline đoạn + nghe mẫu đoạn, đặt đúng chỗ bản thu mẫu của luyện cả bài */}
+              {segmentMode && (segmentDurationSec > 0 || segmentTeacherUrl) && (
+                <div className="mx-3.5 flex flex-col gap-3.5 rounded-bvc-xl border border-bvc-border bg-white p-4 md:mx-0 md:p-5.5">
+                  {segmentDurationSec > 0 && (
+                    <SegmentTimeline
+                      durationSec={segmentDurationSec}
+                      start={segStart}
+                      end={segEnd}
+                      issues={originalData?.issues ?? []}
                     />
-                    <span>
-                      Tôi đồng ý chia sẻ bản thu sau khi giảng viên xác minh, để người học các khóa khác tham khảo tại
-                      bài nhạc. Có thể rút đồng ý ở trang kết quả.
-                    </span>
-                  </label>
-                )}
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept={AUDIO_ACCEPT}
-                  className="hidden"
-                  aria-hidden
-                  tabIndex={-1}
-                  onChange={(event) => void handleFilePicked(event)}
-                />
-                {!sheetId && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("/library")}
-                    className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-bvc-border-strong bg-white text-sm font-medium text-bvc-ink"
-                  >
-                    Chọn bản nhạc để nộp bài
-                  </button>
-                )}
+                  )}
+                  {segmentTeacherUrl && (rec === "idle" || rec === "preview") && (
+                    <SegmentReferencePlayer
+                      key={segmentTeacherUrl}
+                      url={segmentTeacherUrl}
+                      start={segStart}
+                      end={segEnd}
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="contents">
+                <div className="mx-3.5 flex min-h-0 flex-1 flex-col gap-2.75 pb-5.5 md:mx-0 md:min-h-98 md:rounded-bvc-xl md:border md:border-bvc-border md:bg-white md:p-5.5 md:pb-5.5">
+                  {!segmentMode && (
+                    <div className="contents md:flex md:shrink-0 md:items-center md:justify-between md:gap-4">
+                      <div className="flex shrink-0 gap-1 rounded-full border border-bvc-border-strong bg-bvc-surface p-0.75 md:w-85 md:border-0 md:bg-bvc-panel">
+                        {(["record", "upload"] as const).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={mode === value}
+                            onClick={() => switchMode(value)}
+                            className={cn(
+                              "min-h-10 flex-1 cursor-pointer rounded-full text-sm font-medium md:min-h-10.5",
+                              mode === value ? "bg-bvc-ink text-white" : "text-bvc-muted",
+                              recActive && "opacity-60"
+                            )}
+                          >
+                            {value === "record" ? "Ghi âm" : "Tải file lên"}
+                          </button>
+                        ))}
+                      </div>
+
+                      <p
+                        className={cn(
+                          "shrink-0 text-xs leading-normal text-bvc-muted md:text-right md:text-[12.5px]",
+                          !showAdvanced && "hidden"
+                        )}
+                      >
+                        Định dạng MP3, WAV, M4A - tối đa 20 MB
+                        <br />
+                        Thời lượng từ 00:10 đến 03:00
+                      </p>
+                    </div>
+                  )}
+
+                  {notices.map((text) => (
+                    <NoticeBanner key={text} message={text} />
+                  ))}
+
+                  {mode === "record" ? (
+                    <RecordPanel
+                      rec={rec}
+                      elapsed={elapsed}
+                      countBeat={countBeat}
+                      takeLen={recorder.takeLen}
+                      analyser={audio.analyser}
+                      previewPeaks={recorder.take?.peaks ?? []}
+                      playing={recorder.playing}
+                      playPos={recorder.playPos}
+                      blocked={blocked}
+                      micDenied={micDenied}
+                      weakNetwork={uploadWeak}
+                      errorText={fileErrorMessage(errorKind)}
+                      weakMessage={MSG.weak}
+                      sendDisabled={sendDisabled}
+                      sendLabel={sendLabel}
+                      onStart={handleStart}
+                      onStop={recorder.stop}
+                      onTogglePlay={recorder.togglePlay}
+                      onSeek={recorder.seek}
+                      volume={recorder.volume}
+                      muted={recorder.muted}
+                      rate={recorder.rate}
+                      onVolumeChange={recorder.setVolume}
+                      onToggleMute={recorder.toggleMute}
+                      onRateChange={recorder.setRate}
+                      onRerecord={recorder.reset}
+                      onDownload={handleDownload}
+                      onSend={() => void handleSend()}
+                      targetBpm={targetBpm}
+                      pieceLen={segmentMode ? session.pieceLenSec : undefined}
+                      idleNote={segmentMode && !segCountIn ? IDLE_NOTE_NO_COUNT_IN : undefined}
+                      headerAction={
+                        segmentMode &&
+                        originalData && (
+                          <button
+                            type="button"
+                            disabled={recActive}
+                            onClick={() => setSegmentPickerOpen(true)}
+                            className="min-h-11 shrink-0 cursor-pointer rounded-full border border-bvc-border px-4 text-sm font-medium text-bvc-ink disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            Đổi đoạn
+                          </button>
+                        )
+                      }
+                    />
+                  ) : (
+                    <UploadPanel
+                      file={file}
+                      playing={preview.playing}
+                      position={preview.position}
+                      blocked={blocked}
+                      weakNetwork={uploadWeak}
+                      errorText={fileErrorMessage(errorKind)}
+                      weakMessage={MSG.weak}
+                      sendDisabled={sendDisabled}
+                      sendLabel={sendLabel}
+                      onPick={openFilePicker}
+                      onPickOther={openFilePicker}
+                      onTogglePlay={preview.toggle}
+                      onSend={() => void handleSend()}
+                    />
+                  )}
+                  {segmentMode && recActive && (
+                    // Huỷ khi đếm nhịp / đang thu: bỏ bản thu, không gọi API, kết quả trước giữ nguyên
+                    <button
+                      type="button"
+                      onClick={recorder.reset}
+                      className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full border border-bvc-border-strong text-sm font-medium text-bvc-ink"
+                    >
+                      Huỷ
+                    </button>
+                  )}
+                  {assignmentId && (
+                    <label className="flex min-h-11 items-start gap-3 py-3 text-sm leading-relaxed text-bvc-muted">
+                      <input
+                        type="checkbox"
+                        className="mt-1 size-5 shrink-0 accent-bvc-ink"
+                        checked={shareAfterVerification}
+                        disabled={uploading}
+                        onChange={(event) => setShareAfterVerification(event.target.checked)}
+                      />
+                      <span>
+                        Tôi đồng ý chia sẻ bản thu sau khi giảng viên xác minh, để người học các khóa khác tham khảo tại
+                        bài nhạc. Có thể rút đồng ý ở trang kết quả.
+                      </span>
+                    </label>
+                  )}
+                  <input
+                    ref={fileInput}
+                    type="file"
+                    accept={AUDIO_ACCEPT}
+                    className="hidden"
+                    aria-hidden
+                    tabIndex={-1}
+                    onChange={(event) => void handleFilePicked(event)}
+                  />
+                  {!sheetId && (
+                    <button
+                      type="button"
+                      onClick={() => navigate("/library")}
+                      className="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-full border border-bvc-border-strong bg-white text-sm font-medium text-bvc-ink"
+                    >
+                      Chọn bản nhạc để nộp bài
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
