@@ -371,7 +371,6 @@ export function RecordPage() {
   // Bản thu mẫu chỉ hiện khi chưa đếm nhịp/ghi (luyện cả bài, chế độ ghi âm)
   const shownReference =
     !segmentMode && showAdvanced && mode === "record" && (rec === "idle" || rec === "preview") ? referenceAudio : null;
-  const referenceShown = shownReference !== null;
   const segmentTeacherUrl = originalData?.audio.teacherUrl ?? null;
   const subtitle = context
     ? [context.sheet.name, context.sheet.instrument.name, context.classRecord?.name].filter(Boolean).join(" · ")
