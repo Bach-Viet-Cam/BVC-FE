@@ -31,7 +31,8 @@ export function AiFeedbackCard({ feedback, warnings }: AiFeedbackCardProps) {
         )}
       >
         {paragraphs.map((parts, index) => (
-          <p key={index}>
+          // Danh sách lỗi do AI viết mỗi lỗi một dòng: giữ nguyên dấu xuống dòng trong đoạn
+          <p key={index} className="whitespace-pre-line">
             {parts.map((part, partIndex) =>
               part.strong ? (
                 <strong key={partIndex} className="font-medium text-bvc-ink">
