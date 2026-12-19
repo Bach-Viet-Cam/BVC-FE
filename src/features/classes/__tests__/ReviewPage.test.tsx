@@ -105,7 +105,9 @@ function mockApis(assignmentItems = [ASSIGNMENT_ITEM("a1", "Độc tấu - Lý n
   vi.mocked(assignmentsApi.listAssignments).mockResolvedValue({
     data: { data: { items: assignmentItems, pagination: { page: 1, limit: 100, total: assignmentItems.length } } },
   } as never);
-  vi.mocked(assignmentsApi.getAssignment).mockResolvedValue({ data: { data: { students: STUDENTS } } } as never);
+  vi.mocked(assignmentsApi.getAssignment).mockImplementation((async (id: string) => ({
+    data: { data: { id, students: STUDENTS } },
+  })) as never);
   vi.mocked(assignmentsApi.getStudentSubmissions).mockImplementation((async (_a: string, studentId: string) => ({
     data: { data: submissionsOf(studentId) },
   })) as never);
@@ -170,9 +172,9 @@ describe("ReviewPage", () => {
 
   it("explains an empty queue, a class without published assignment and a lecturer without class", async () => {
     mockApis();
-    vi.mocked(assignmentsApi.getAssignment).mockResolvedValue({
-      data: { data: { students: [STUDENTS[2]] } },
-    } as never);
+    vi.mocked(assignmentsApi.getAssignment).mockImplementation((async (id: string) => ({
+      data: { data: { id, students: [STUDENTS[2]] } },
+    })) as never);
     const first = renderPage();
     expect(await screen.findByText("Chưa có sinh viên nào nộp bài.")).toBeInTheDocument();
     first.unmount();
@@ -185,6 +187,21 @@ describe("ReviewPage", () => {
     mockApis([], []);
     renderPage();
     expect(await screen.findByText("Bạn chưa có lớp nào.")).toBeInTheDocument();
+  });
+
+  it("does not keep the previous class's queue when switching to a class without published assignment", async () => {
+    const CLASS_2 = { ...CLASS, id: "c2", name: "TRD302" };
+    mockApis(undefined, [CLASS, CLASS_2]);
+    vi.mocked(assignmentsApi.listAssignments).mockImplementation((async (params: { classId: string }) => {
+      const items = params.classId === "c1" ? [ASSIGNMENT_ITEM("a1", "Độc tấu - Lý ngựa ô", "PUBLISHED", 2)] : [];
+      return { data: { data: { items, pagination: { page: 1, limit: 100, total: items.length } } } };
+    }) as never);
+    renderPage();
+    await screen.findByText("Hàng đợi nhận xét · 1 / 2");
+    await userEvent.selectOptions(screen.getByLabelText("Chọn lớp"), "c2");
+    expect(await screen.findByText("Lớp chưa có bài tập nào đã đăng.")).toBeInTheDocument();
+    expect(screen.queryByText("Cao Minh Quân")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hàng đợi nhận xét/)).not.toBeInTheDocument();
   });
 
   it("shows the load error with a retry that refetches", async () => {

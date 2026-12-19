@@ -20,7 +20,8 @@ import {
 export const assignmentsApi = {
   listAssignments: (params: AssignmentListParams) =>
     axiosClient.get<ApiResponse<AssignmentListResult>>("/assignments", { params }),
-  getOverview: () => axiosClient.get<ApiResponse<AssignmentOverview>>("/assignments/overview"),
+  getOverview: (semester?: string) =>
+    axiosClient.get<ApiResponse<AssignmentOverview>>("/assignments/overview", { params: semester ? { semester } : {} }),
   assignToClasses: (payload: AssignPayload) =>
     axiosClient.post<ApiResponse<AssignResult>>("/assignments/assign", payload),
   listClassSheetMusic: (target: { classId: string } | { instrumentId: string }) =>

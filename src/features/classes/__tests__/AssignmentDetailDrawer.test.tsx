@@ -69,6 +69,8 @@ function overviewAssignment(overrides: Partial<OverviewAssignment>): OverviewAss
 
 const OVERVIEW: AssignmentOverview = {
   semester: SEMESTER,
+  semesters: [SEMESTER],
+  isCurrentSemester: true,
   emptyReason: null,
   sheetStats: [{ sheetMusicId: "m1", practicedStudents: 1, memberCount: 38, practiceCount: 4 }],
   classes: [

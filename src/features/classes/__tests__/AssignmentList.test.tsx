@@ -46,6 +46,8 @@ function assignment(overrides: Partial<OverviewAssignment>): OverviewAssignment 
 
 const OVERVIEW: AssignmentOverview = {
   semester: SEMESTER,
+  semesters: [SEMESTER],
+  isCurrentSemester: true,
   emptyReason: null,
   sheetStats: [],
   classes: [
@@ -174,6 +176,8 @@ describe("AssignmentList", () => {
   ] as const)("explains %s and blocks assigning", async (emptyReason, message) => {
     mockOverview({
       semester: emptyReason === "NO_CLASSES_IN_SEMESTER" ? SEMESTER : null,
+      semesters: emptyReason === "NO_SEMESTER_CONFIGURED" ? [] : [SEMESTER],
+      isCurrentSemester: emptyReason === "NO_CLASSES_IN_SEMESTER",
       emptyReason,
       classes: [],
       sheetStats: [],
@@ -182,6 +186,20 @@ describe("AssignmentList", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(message);
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gán bài tập cho lớp" })).toBeDisabled();
+  });
+
+  it("lets the lecturer pick another semester and blocks assigning outside the current one", async () => {
+    const previous = { name: "HK2 2025-2026", startDate: "2026-02-01", endDate: "2026-06-30" };
+    mockOverview({ ...OVERVIEW, semesters: [SEMESTER, previous] });
+    renderList({ canCreate: true });
+    const picker = await screen.findByRole("combobox", { name: "Học kỳ" });
+    expect(picker).toHaveValue(SEMESTER.name);
+    expect(screen.getByRole("button", { name: "Gán bài tập cho lớp" })).toBeEnabled();
+
+    mockOverview({ ...OVERVIEW, semester: previous, semesters: [SEMESTER, previous], isCurrentSemester: false });
+    await userEvent.selectOptions(picker, previous.name);
+    await waitFor(() => expect(assignmentsApi.getOverview).toHaveBeenLastCalledWith(previous.name));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Gán bài tập cho lớp" })).toBeDisabled());
   });
 
   it("hides the action buttons when the lecturer cannot create", async () => {

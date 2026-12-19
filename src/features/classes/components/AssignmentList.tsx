@@ -9,6 +9,7 @@ import {
 import { AssignmentClassSection } from "@/features/classes/components/AssignmentClassSection";
 import { AssignmentCreateDialog } from "@/features/classes/components/AssignmentCreateDialog";
 import { AssignmentSheetTable } from "@/features/classes/components/AssignmentSheetTable";
+import { FilterSelect } from "@/features/classes/components/FilterSelect";
 import { ListState } from "@/features/classes/components/ListState";
 import { SemesterEmptyNotice } from "@/features/classes/components/SemesterEmptyNotice";
 import { useAssignmentOverview } from "@/features/classes/hooks/useAssignmentOverview";
@@ -35,6 +36,8 @@ interface AssignmentListProps {
 
 type ViewTab = "class" | "sheet";
 
+const NO_SEMESTER = "";
+
 export function AssignmentList({ canCreate }: AssignmentListProps) {
   const navigate = useNavigate();
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -51,7 +54,8 @@ export function AssignmentList({ canCreate }: AssignmentListProps) {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
   const [assignPreselect, setAssignPreselect] = useState<string[]>([]);
   const query = useDebouncedValue(searchText.trim());
-  const { overview, isLoading, error, reload } = useAssignmentOverview();
+  const [pickedSemester, setPickedSemester] = useState<string | null>(null);
+  const { overview, isLoading, error, reload } = useAssignmentOverview(pickedSemester);
   const createDialog = useCreateDialog("assignment", ["classId", "kind"] as const);
   const hasScrolled = useRef(false);
 
@@ -117,7 +121,14 @@ export function AssignmentList({ canCreate }: AssignmentListProps) {
     ? "Đang tải dữ liệu."
     : emptyReason
       ? emptyReasonMessage(emptyReason, { semester: overview.semester, today: new Date() })
-      : undefined;
+      : !overview.isCurrentSemester
+        ? "Chỉ gán bài tập cho lớp của học kỳ hiện tại."
+        : undefined;
+  const semesterOptions = (overview?.semesters ?? []).map((item) => ({
+    value: item.name,
+    label: `${item.name} (${formatDayMonth(item.startDate)} – ${formatDayMonth(item.endDate)})`,
+  }));
+  const hasSemesterChoice = semesterOptions.length > 1;
 
   return (
     <div className="flex grow flex-col gap-[14px] px-[18px] pb-[18px] pt-[14px] lg:gap-[16px] lg:px-[32px] lg:pb-[24px] lg:pt-[20px]">
@@ -129,10 +140,27 @@ export function AssignmentList({ canCreate }: AssignmentListProps) {
           onChange={setSearchText}
           className="min-w-0 grow lg:max-w-[280px] lg:grow-0"
         />
-        {overview?.semester && (
-          <span className="rounded-full border border-bvc-border-strong px-[14px] py-[8px] text-[13px] text-bvc-muted">
-            {`Học kỳ: ${overview.semester.name} (${formatDayMonth(overview.semester.startDate)} – ${formatDayMonth(overview.semester.endDate)})`}
-          </span>
+        {hasSemesterChoice ? (
+          <FilterSelect
+            label="Học kỳ"
+            value={pickedSemester ?? overview?.semester?.name ?? NO_SEMESTER}
+            // Dark chip while looking at a semester other than the current one
+            allValue={overview?.isCurrentSemester ? (overview.semester?.name ?? NO_SEMESTER) : NO_SEMESTER}
+            options={
+              pickedSemester || overview?.semester
+                ? semesterOptions
+                : [{ value: NO_SEMESTER, label: "Chọn học kỳ" }, ...semesterOptions]
+            }
+            onChange={(value) => {
+              if (value !== NO_SEMESTER) setPickedSemester(value);
+            }}
+          />
+        ) : (
+          overview?.semester && (
+            <span className="rounded-full border border-bvc-border-strong px-[14px] py-[8px] text-[13px] text-bvc-muted">
+              {`Học kỳ: ${overview.semester.name} (${formatDayMonth(overview.semester.startDate)} – ${formatDayMonth(overview.semester.endDate)})`}
+            </span>
+          )
         )}
         {canCreate && (
           <div className="flex items-center gap-[8px] lg:ml-auto">

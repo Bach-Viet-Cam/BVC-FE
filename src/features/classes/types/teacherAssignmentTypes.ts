@@ -207,7 +207,11 @@ export interface SheetStat {
 }
 
 export interface AssignmentOverview {
+  // The semester on screen (picked, else the current one)
   semester: OverviewSemester | null;
+  // Every configured semester, for the picker
+  semesters: OverviewSemester[];
+  isCurrentSemester: boolean;
   emptyReason: OverviewEmptyReason | null;
   classes: OverviewClass[];
   sheetStats: SheetStat[];
