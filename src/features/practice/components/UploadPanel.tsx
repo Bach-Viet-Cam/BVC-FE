@@ -49,7 +49,7 @@ export function UploadPanel({
       >
         <Upload size={34} strokeWidth={1.7} />
         <span className="text-[15px] font-semibold">Chọn file ghi âm từ thiết bị</span>
-        <span className="text-[12.5px] text-bvc-muted">MP3, WAV, M4A · tối đa 20 MB</span>
+        <span className="text-[12.5px] text-bvc-muted">Định dạng MP3, WAV, M4A</span>
       </button>
     );
   }

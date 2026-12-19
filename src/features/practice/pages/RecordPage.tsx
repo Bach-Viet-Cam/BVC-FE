@@ -517,9 +517,7 @@ export function RecordPage() {
                           !showAdvanced && "hidden"
                         )}
                       >
-                        Định dạng MP3, WAV, M4A - tối đa 20 MB
-                        <br />
-                        Thời lượng từ 00:10 đến 03:00
+                        Định dạng MP3, WAV, M4A
                       </p>
                     </div>
                   )}

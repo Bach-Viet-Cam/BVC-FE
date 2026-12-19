@@ -370,9 +370,7 @@ export function EnsemblePage() {
                               ))}
                             </div>
                             <p className="shrink-0 text-xs leading-normal text-bvc-muted md:text-right md:text-[12.5px]">
-                              Định dạng MP3, WAV, M4A - tối đa 20 MB
-                              <br />
-                              Thời lượng từ 00:10 đến 03:00
+                              Định dạng MP3, WAV, M4A
                             </p>
                           </div>
                         )}
