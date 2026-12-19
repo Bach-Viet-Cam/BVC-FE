@@ -38,7 +38,10 @@ export function ReviewPage() {
     null;
 
   const detail = useTeacherAssignmentDetail(selectedAssignment?.id);
-  const queue = buildReviewQueue(detail.assignment?.students ?? []);
+  // useApiQuery keeps the previous data while loading or when nothing is selected, so only use the
+  // detail that belongs to the assignment on screen (else a class without assignment shows another class's queue).
+  const assignment = selectedAssignment && detail.assignment?.id === selectedAssignment.id ? detail.assignment : null;
+  const queue = buildReviewQueue(assignment?.students ?? []);
   const selectedStudent = queue.find((student) => student.studentId === studentId) ?? queue[0] ?? null;
   const selectedIndex = selectedStudent ? queue.indexOf(selectedStudent) : -1;
 
@@ -199,8 +202,8 @@ export function ReviewPage() {
                     submission={submission}
                     studentName={result.student.fullName}
                     targetName={
-                      detail.assignment?.sheetMusic
-                        ? `${detail.assignment.sheetMusic.pieceTitle} · ${detail.assignment.sheetMusic.name}`
+                      assignment?.sheetMusic
+                        ? `${assignment.sheetMusic.pieceTitle} · ${assignment.sheetMusic.name}`
                         : undefined
                     }
                     canComment={result.canComment}
