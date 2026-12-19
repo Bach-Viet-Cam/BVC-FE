@@ -28,24 +28,28 @@ export function SheetManagePage() {
   const [params, setParams] = useSearchParams();
   const incoming = (location.state as { recordedReference?: unknown } | null)?.recordedReference;
   const recordedFromFile = incoming instanceof File ? incoming : null;
+  // Quay về từ trang thu âm mà không dùng bản thu (nút Back / mũi tên quay lại): vẫn phải giữ các ô đã nhập
+  const resumeDraft = Boolean((location.state as { resumeDraft?: boolean } | null)?.resumeDraft);
   const [recordedReference, setRecordedReference] = useState<File | null>(recordedFromFile);
-  // Chỉ nhận bản nháp khi quay về từ trang thu âm có kèm file; lượt mở form bình thường không dính bản cũ
-  const [draft, setDraft] = useState<SheetFormValues | null>(() => (recordedFromFile ? getSheetDraft() : null));
+  // Chỉ nhận bản nháp khi quay về từ trang thu âm; lượt mở form bình thường không dính bản cũ
+  const [draft, setDraft] = useState<SheetFormValues | null>(() =>
+    recordedFromFile || resumeDraft ? getSheetDraft() : null
+  );
   const { options } = useMusicCategories("lecturer");
   const data = useSongSheets(songId);
   const visibility = useVisibilityConfirm(data.changeVisibility);
   // Mở sẵn form khi đi từ nút "Tạo bản nhạc" hoặc vừa thu âm xong quay về (?new=1&instrument=...)
   const [panel, setPanel] = useState<PanelState>(() =>
-    params.get("new") || recordedFromFile
+    params.get("new") || recordedFromFile || resumeDraft
       ? { mode: "create", instrumentId: params.get("instrument") ?? undefined }
       : null
   );
 
-  // File chỉ được giữ trong history state của lần chuyển trang này; xoá sau khi form đã nhận
+  // File / cờ khôi phục chỉ được giữ trong history state của lần chuyển trang này; xoá sau khi form đã nhận
   useEffect(() => {
-    if (!recordedFromFile) return;
+    if (!recordedFromFile && !resumeDraft) return;
     navigate(location.pathname + location.search, { replace: true, state: null });
-  }, [recordedFromFile, location.pathname, location.search, navigate]);
+  }, [recordedFromFile, resumeDraft, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     clearSheetDraft();

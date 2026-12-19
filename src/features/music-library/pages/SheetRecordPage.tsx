@@ -29,7 +29,7 @@ export function SheetRecordPage() {
   const goBack = () =>
     leave.guard(() => {
       studio.cancelCountIn();
-      navigate(returnPath);
+      navigate(returnPath, { state: { resumeDraft: true } });
     });
 
   const useTake = () => {

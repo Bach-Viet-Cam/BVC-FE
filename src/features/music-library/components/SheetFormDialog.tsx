@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FileText, Video } from "lucide-react";
@@ -76,6 +76,7 @@ export function SheetFormDialog({
   onSubmit,
 }: SheetFormDialogProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const schema = useMemo(
@@ -297,6 +298,8 @@ export function SheetFormDialog({
                 onPick={(file) => setValue("referenceRecording", file, { shouldValidate: true, shouldDirty: true })}
                 onRecord={() => {
                   saveSheetDraft(getValues());
+                  // Đánh dấu mục lịch sử hiện tại để nút Back của trình duyệt cũng khôi phục được form
+                  navigate(location.pathname + location.search, { replace: true, state: { resumeDraft: true } });
                   navigate(`/songs/${song.id}/sheets/record?instrumentId=${encodeURIComponent(instrumentId)}`);
                 }}
               />
